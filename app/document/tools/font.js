@@ -136,7 +136,9 @@ tools.on("start", (mode) => {
         init_cursor_canvas();
     } else {
         hide_cursor();
-        send("disable_editing_shortcuts");
+        // The Select tool owns the editing shortcuts (select.js enables them on start); disabling them
+        // here too would grey out Paste / Paste As Selection whenever Select becomes active.
+        if (mode !== tools.modes.SELECT) send("disable_editing_shortcuts");
     }
     font_tool.emit("enabled", enabled);
 });
