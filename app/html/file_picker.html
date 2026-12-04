@@ -28,6 +28,9 @@
     </div>
     <div id="picker_footer">
         <input type="text" id="filename_input" placeholder="Filename" autocomplete="off" spellcheck="false">
+        <label id="columns_label" for="columns_input" title="Override the canvas width when opening ANSI files. Leave empty to auto-detect (SAUCE, then heuristics).">Columns</label>
+        <input type="number" id="columns_input" placeholder="auto" min="1" max="1000" step="1" list="columns_presets">
+        <datalist id="columns_presets"><option value="40"><option value="79"><option value="80"><option value="132"><option value="160"></datalist>
         <button id="cancel_btn" type="button">Cancel</button>
         <button id="open_btn" type="button" disabled>Open</button>
     </div>

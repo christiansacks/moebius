@@ -14,7 +14,7 @@ const {cp437_to_unicode, cp437_to_unicode_bytes, unicode_to_cp437} = require("./
 const fs = require("fs");
 const upng = require("upng-js");
 
-function read_bytes(bytes, file) {
+function read_bytes(bytes, file, {columns: columns_override} = {}) {
     let result;
     switch (path.extname(file).toLowerCase()) {
         case ".mob": return read_mob(bytes);
@@ -60,7 +60,7 @@ function read_bytes(bytes, file) {
                     },
                 };
             } else {
-                result = new Ansi(bytes);
+                result = new Ansi(bytes, columns_override);
             }
         }
     }
@@ -70,12 +70,12 @@ function read_bytes(bytes, file) {
     return result;
 }
 
-async function read_file(file) {
+async function read_file(file, opts) {
     return new Promise((resolve, reject) => {
         fs.readFile(file, (err, bytes) => {
             if (err) return reject(new Error(`Error: ${file} not found!`));
             try {
-                resolve(read_bytes(bytes, file));
+                resolve(read_bytes(bytes, file, opts));
             } catch (e) {
                 reject(e);
             }

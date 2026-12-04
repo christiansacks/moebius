@@ -219,6 +219,25 @@ html, body {
 #filename_input:focus {
     border-color: rgba(100, 140, 255, 0.5);
 }
+#columns_label {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.7);
+    flex-shrink: 0;
+}
+#columns_input {
+    width: 64px;
+    background-color: rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--dark-border-color);
+    border-radius: 3px;
+    color: white;
+    font-size: 12px;
+    padding: 4px 6px;
+    outline: none;
+    font-family: var(--system-font);
+}
+#columns_input:focus {
+    border-color: rgba(100, 140, 255, 0.5);
+}
 #cancel_btn, #open_btn {
     padding: 5px 16px;
     font-size: 12px;

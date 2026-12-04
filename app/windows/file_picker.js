@@ -25,6 +25,12 @@ const colo_cache = new Map();
 
 function $(id) { return document.getElementById(id); }
 
+// Explicit canvas width for ANSI files, or undefined for auto-detect.
+function get_columns_override() {
+    const n = parseInt($("columns_input").value, 10);
+    return (n >= 1 && n <= 1000) ? n : undefined;
+}
+
 function format_size(bytes) {
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} kB`;
@@ -136,7 +142,7 @@ async function show_preview_from_zip(key) {
     try {
         const bytes = nav_state.zip_data[key];
         if (!bytes) throw new Error("not found");
-        const doc = libtextmode.read_bytes(bytes, path.basename(key));
+        const doc = libtextmode.read_bytes(bytes, path.basename(key), {columns: get_columns_override()});
         if (doc.layers) doc.data = libtextmode.composite_layers(doc.layers, doc.columns, doc.rows, doc.extended_colors);
         if (my_gen !== preview_gen) return;
         const {canvas: src} = await libtextmode.render(doc);
@@ -172,7 +178,7 @@ function open_from_zip(key) {
         const temp_path = path.join(temp_dir, path.basename(key));
         fs.writeFileSync(temp_path, bytes);
         electron.ipcRenderer.send("file_picker_open", {
-            files: [temp_path], win_id, last_dir: current_dir, extracted_from_zip: true,
+            files: [temp_path], win_id, last_dir: current_dir, extracted_from_zip: true, columns: get_columns_override(),
         });
         window.close();
     } catch (e) {
@@ -483,7 +489,7 @@ function confirm_selection() {
 }
 
 function open_files(files) {
-    electron.ipcRenderer.send("file_picker_open", {files, win_id, last_dir: current_dir});
+    electron.ipcRenderer.send("file_picker_open", {files, win_id, last_dir: current_dir, columns: get_columns_override()});
     window.close();
 }
 
@@ -501,7 +507,7 @@ async function show_preview(file_path) {
     const my_gen = ++preview_gen;
     $("preview_info").innerHTML = `<div class="preview_dim">Rendering…</div>`;
     try {
-        const doc = await libtextmode.read_file(file_path);
+        const doc = await libtextmode.read_file(file_path, {columns: get_columns_override()});
         if (doc.layers) doc.data = libtextmode.composite_layers(doc.layers, doc.columns, doc.rows, doc.extended_colors);
         if (my_gen !== preview_gen) return;
         const {canvas: src} = await libtextmode.render(doc);
@@ -625,6 +631,14 @@ document.addEventListener("DOMContentLoaded", () => {
     $("open_btn").addEventListener("click", confirm_selection);
     $("filename_input").addEventListener("keydown", (e) => {
         if (e.key === "Enter") confirm_selection();
+    });
+    $("columns_input").addEventListener("keydown", (e) => {
+        e.stopPropagation(); // keep Backspace/arrows from navigating the file list
+        if (e.key === "Enter") confirm_selection();
+    });
+    // Re-render the preview when the width override changes.
+    $("columns_input").addEventListener("change", () => {
+        if (selected_index >= 0) select_entry(selected_index);
     });
     $("picker_files").addEventListener("keydown", (e) => {
         if (e.key === "ArrowDown") {

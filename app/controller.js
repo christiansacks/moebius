@@ -216,10 +216,10 @@ on("save", (event, opts) => {
     }
 });
 on("save_as", (event, opts) => process_save('save_as'));
-on("open_file_extracted", (event, file) => doc.open(file));
+on("open_file_extracted", (event, file, columns) => doc.open(file, columns));
 on("save_without_sauce", (event, opts) => process_save('save_without_sauce'));
 on("share_online", (event, opts) => share_online());
-on("open_file", (event, file) => doc.open(file));
+on("open_file", (event, file, columns) => doc.open(file, columns));
 on("check_before_closing", (event) => check_before_closing());
 on("export_as_utf8", (event) => export_as_utf8());
 on("export_as_png", (event) => export_as_png());

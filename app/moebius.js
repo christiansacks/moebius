@@ -145,10 +145,10 @@ function check_if_file_is_already_open(file) {
     return false;
 }
 
-async function open_file(file) {
+async function open_file(file, columns) {
     if (check_if_file_is_already_open(file)) return;
     const win = await new_document_window();
-    win.send("open_file", file);
+    win.send("open_file", file, columns);
 }
 
 function open_in_new_window(win) {
@@ -177,7 +177,7 @@ async function open(win) {
     });
 }
 
-electron.ipcMain.on("file_picker_open", (event, {files, win_id, last_dir, extracted_from_zip}) => {
+electron.ipcMain.on("file_picker_open", (event, {files, win_id, last_dir, extracted_from_zip, columns}) => {
     if (last_dir && !extracted_from_zip) {
         last_open_dir = last_dir;
         prefs.set("last_open_dir", last_dir);
@@ -186,12 +186,12 @@ electron.ipcMain.on("file_picker_open", (event, {files, win_id, last_dir, extrac
     for (const file of files) {
         if (extracted_from_zip && win) {
             docs[win.id].file = file;
-            win.send("open_file_extracted", file);
+            win.send("open_file_extracted", file, columns);
         } else if (win && !check_if_file_is_already_open(file) && !open_in_new_window(win)) {
-            win.send("open_file", file);
+            win.send("open_file", file, columns);
             docs[win.id].file = file;
         } else {
-            open_file(file);
+            open_file(file, columns);
         }
     }
 });

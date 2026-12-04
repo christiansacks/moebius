@@ -1741,13 +1741,13 @@ class TextModeDoc extends events.EventEmitter {
     get stream_speed() { return _stream_bytes_per_tick; }
     get stream_playing() { return _stream_playing; }
 
-    async open(file) {
+    async open(file, columns) {
         if (_opening) return;
         _opening = true;
         try {
             this.stop_playback();
             this.stop_stream_playback();
-            const parsed = await libtextmode.read_file(file);
+            const parsed = await libtextmode.read_file(file, {columns});
             doc = libtextmode.new_document(parsed);
             doc.animation = parsed.animation || null;
             active_layer = 0;

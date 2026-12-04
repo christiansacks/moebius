@@ -343,9 +343,10 @@ const sgr_types = {RESET_ATTRIBUTES: 0, BOLD_ON: 1, BLINK_ON: 5, INVERSE_ON: 7, 
 const true_color_type = {BACKGROUND: 0, FOREGROUND: 1};
 
 class Ansi extends Textmode {
-    constructor(bytes) {
+    constructor(bytes, columns_override) {
         super(bytes);
         const tokens = tokenize_file({bytes: this.bytes, filesize: this.filesize});
+        if (columns_override) this.columns = columns_override;
         if (!this.columns) this.columns = detect_columns(this.bytes) || 80;
         let screen = new Screen(this.columns);
         for (const token of tokens) {
@@ -495,6 +496,7 @@ function push_num(output, n) {
 function detect_columns(bytes) {
     let max_line = 0, cur_line = 0, total = 0;
     let has_newlines = false;
+    let uses_cursor_moves = false;
     let i = 0;
     while (i < bytes.length) {
         const b = bytes[i];
@@ -502,6 +504,8 @@ function detect_columns(bytes) {
         if (b === 27 && i + 1 < bytes.length && bytes[i + 1] === 91) { // ESC[
             i += 2;
             while (i < bytes.length && bytes[i] >= 0x20 && bytes[i] <= 0x3f) i++;
+            // cursor movement / positioning means visible char count != row width
+            if (i < bytes.length && "ABCDEFGHJfsu".includes(String.fromCharCode(bytes[i]))) uses_cursor_moves = true;
             i++; // final byte
             continue;
         }
@@ -509,7 +513,8 @@ function detect_columns(bytes) {
             has_newlines = true;
             if (cur_line > max_line) max_line = cur_line;
             cur_line = 0;
-        } else if (b === 13) { // CR
+        } else if (b === 13) { // CR — record the row before resetting, else CRLF rows measure 0
+            if (cur_line > max_line) max_line = cur_line;
             cur_line = 0;
         } else {
             cur_line++;
@@ -521,6 +526,10 @@ function detect_columns(bytes) {
 
     // File has explicit newlines and content wider than 80 — use max line length
     if (has_newlines && max_line > 80) return max_line;
+
+    // Narrower than 80 (e.g. 79 to avoid terminal wrap): trust the widest line only
+    // when the file is plain text + colours, so max_line is a real row width.
+    if (has_newlines && !uses_cursor_moves && max_line >= 40 && max_line < 80) return max_line;
 
     // Pure auto-wrap — try standard ANSI widths first, then fall back to scoring
     if (!has_newlines && total > 0) {
