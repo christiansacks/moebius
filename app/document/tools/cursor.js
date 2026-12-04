@@ -547,26 +547,31 @@ class Cursor {
         this.deselect();
     }
 
-    copy() {
+    async copy() {
         if (this.mode == modes.EDITING) return;
         if (this.mode == modes.SELECTION) this.start_operation_mode(false);
-        clipboard.copy(this.operation_blocks);
-        this.start_editing_mode();
+        try {
+            await clipboard.copy(this.operation_blocks);
+        } catch (err) {
+            console.error("Failed to copy to clipboard:", err);
+        } finally {
+            this.start_editing_mode(); // always leave operation mode, even if the clipboard write fails
+        }
     }
 
-    cut() {
+    async cut() {
         const {sx, sy, dx, dy} = this.reorientate_selection();
-        this.copy();
+        await this.copy();
         doc.erase(sx, sy, dx, dy);
         this.start_editing_mode();
     }
 
-    paste() {
-        clipboard.paste(this.x, this.y);
+    async paste() {
+        await clipboard.paste(this.x, this.y);
     }
 
-    paste_as_selection() {
-        const blocks = clipboard.paste_blocks();
+    async paste_as_selection() {
+        const blocks = await clipboard.paste_blocks();
         if (blocks) {
             if (doc.connection) doc.connection.paste_as_selection(blocks);
             this.set_operation_mode(blocks);

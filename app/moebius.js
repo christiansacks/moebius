@@ -177,6 +177,20 @@ async function open(win) {
     });
 }
 
+// Electron 42+ only exposes the clipboard to the main process (async, ClipboardItem based).
+electron.ipcMain.handle("clipboard_write", async (event, {text, html}) => {
+    await electron.clipboard.write([new electron.ClipboardItem({"text/plain": text, "text/html": html})]);
+});
+
+electron.ipcMain.handle("clipboard_read", async () => {
+    const result = {text: "", html: ""};
+    for (const item of await electron.clipboard.read()) {
+        if (!result.html && item.types.includes("text/html")) result.html = await (await item.getType("text/html")).text();
+        if (!result.text && item.types.includes("text/plain")) result.text = await (await item.getType("text/plain")).text();
+    }
+    return result;
+});
+
 electron.ipcMain.on("file_picker_open", (event, {files, win_id, last_dir, extracted_from_zip, columns}) => {
     if (last_dir && !extracted_from_zip) {
         last_open_dir = last_dir;

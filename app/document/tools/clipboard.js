@@ -3,7 +3,7 @@ const libtextmode = require("../../libtextmode/libtextmode");
 const doc = require("../doc");
 const palette = require("../palette");
 
-function copy(blocks) {
+async function copy(blocks) {
     const text = [];
     for (let y = 0, i = 0; y < blocks.rows; y++) {
         text.push("");
@@ -14,15 +14,14 @@ function copy(blocks) {
     // Blocks travel as base64 in a data attribute: HTML clipboards get re-wrapped / re-escaped
     // by the OS (notably macOS), which breaks raw JSON but leaves base64 untouched.
     const payload = Buffer.from(JSON.stringify(blocks), "utf8").toString("base64");
-    electron.clipboard.write({text: text.join("\r\n"), html: `<div data-moebius-blocks="${payload}"></div>`});
+    await electron.ipcRenderer.invoke("clipboard_write", {text: text.join("\r\n"), html: `<div data-moebius-blocks="${payload}"></div>`});
 }
 
 function valid_blocks(blocks) {
     return blocks && blocks.columns && blocks.rows && Array.isArray(blocks.data) && (blocks.data.length == blocks.columns * blocks.rows);
 }
 
-function read_clipboard_blocks() {
-    const html = electron.clipboard.readHTML();
+function read_clipboard_blocks(html) {
     if (!html) return;
     try {
         const match = html.match(/data-moebius-blocks=["']([A-Za-z0-9+/=]+)["']/);
@@ -35,11 +34,11 @@ function read_clipboard_blocks() {
     }
 }
 
-function paste_blocks() {
-    const clipboard_blocks = read_clipboard_blocks();
+async function paste_blocks() {
+    const {text, html} = await electron.ipcRenderer.invoke("clipboard_read");
+    const clipboard_blocks = read_clipboard_blocks(html);
     if (clipboard_blocks) return clipboard_blocks;
     {
-        const text = electron.clipboard.readText();
         if (text.length) {
             const lines = text.split("\n").map((line) => line.replace(/\r$/, ""));
             if (!lines.length) return;
@@ -57,8 +56,8 @@ function paste_blocks() {
     }
 }
 
-function paste(x, y) {
-    const blocks = paste_blocks();
+async function paste(x, y) {
+    const blocks = await paste_blocks();
     if (!blocks) return;
     doc.place(blocks, x, y);
 }
