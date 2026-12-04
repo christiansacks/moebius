@@ -11,18 +11,34 @@ function copy(blocks) {
             text[text.length - 1] += libtextmode.cp437_to_unicode(blocks.data[i].code);
         }
     }
-    electron.clipboard.write({text: text.join("\r\n"), html: JSON.stringify(blocks)});
+    // Blocks travel as base64 in a data attribute: HTML clipboards get re-wrapped / re-escaped
+    // by the OS (notably macOS), which breaks raw JSON but leaves base64 untouched.
+    const payload = Buffer.from(JSON.stringify(blocks), "utf8").toString("base64");
+    electron.clipboard.write({text: text.join("\r\n"), html: `<div data-moebius-blocks="${payload}"></div>`});
+}
+
+function valid_blocks(blocks) {
+    return blocks && blocks.columns && blocks.rows && Array.isArray(blocks.data) && (blocks.data.length == blocks.columns * blocks.rows);
+}
+
+function read_clipboard_blocks() {
+    const html = electron.clipboard.readHTML();
+    if (!html) return;
+    try {
+        const match = html.match(/data-moebius-blocks=["']([A-Za-z0-9+/=]+)["']/);
+        // legacy format (raw JSON after a leading tag) still accepted
+        const json = match ? Buffer.from(match[1], "base64").toString("utf8") : html.replace(/^<[^>]+>/, "");
+        const blocks = JSON.parse(json);
+        if (valid_blocks(blocks)) return blocks;
+    } catch (err) {
+        // not a Moebius payload, fall through to plain text
+    }
 }
 
 function paste_blocks() {
-    try {
-        const blocks = JSON.parse(electron.clipboard.readHTML().replace(/^<[^>]+>/, ""));
-        if (blocks.columns && blocks.rows && (blocks.data.length == blocks.columns * blocks.rows)) {
-            return blocks;
-        } else {
-            throw("catch!");
-        }
-    } catch (err) {
+    const clipboard_blocks = read_clipboard_blocks();
+    if (clipboard_blocks) return clipboard_blocks;
+    {
         const text = electron.clipboard.readText();
         if (text.length) {
             const lines = text.split("\n").map((line) => line.replace(/\r$/, ""));
@@ -43,7 +59,7 @@ function paste_blocks() {
 
 function paste(x, y) {
     const blocks = paste_blocks();
-    if (!paste_blocks) return;
+    if (!blocks) return;
     doc.place(blocks, x, y);
 }
 
