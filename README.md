@@ -12,6 +12,8 @@ Packaged binaries are available through Github [Releases](https://github.com/chr
 * [Windows Portable](https://github.com/christiansacks/moebius/releases/latest/download/Moebius.exe)
 * [Linux AppImage](https://github.com/christiansacks/moebius/releases/latest/download/Moebius.AppImage)
 
+**32-bit Windows:** Windows builds from v1.6.1 onwards are 64-bit only, because Electron 44 dropped 32-bit Windows. If you are running a 32-bit edition of Windows, use [v1.6.0](https://github.com/christiansacks/moebius/releases/tag/v1.6.0), the last release with a 32-bit build. 64-bit Windows users should use the latest release above.
+
 ## Installation & building
 ```
 git clone git@github.com:christiansacks/moebius.git
