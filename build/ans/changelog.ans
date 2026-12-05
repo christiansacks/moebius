@@ -1,7 +1,7 @@
 [0m
                  [1mChangelog[0m
 
-           Ver. 1.6.1 2026-12-04
+           Ver. 1.6.1 2026-12-05
 
  [1mFix: [0mCopy and paste works again on
    Electron 45 (clipboard moved to the
@@ -16,6 +16,11 @@
 
  [1mFeature: [0mUpdated dependencies including
    Electron 45
+
+ [1mFeature: [0mWindows builds are now 64-bit
+   only. Electron 44 dropped 32-bit
+   Windows, v1.6.0 is the last 32-bit
+   build :(
 
                     	 
 
@@ -551,4 +556,4 @@
    keyboard additions
 
 
-SAUCE00Changelog                          MeaTLoTioN          grAvY               20261204u1  , )     IBM VGA               
+SAUCE00Changelog                          MeaTLoTioN          grAvY               202612052  , .     IBM VGA               
